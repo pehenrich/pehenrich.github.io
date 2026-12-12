@@ -34,15 +34,11 @@ footer{text-align:center;color:var(--ardosia);font-size:.85rem;padding:8px 16px 
 <header>
   <img src="logo.png" alt="Clínica Censo">
   <h1>Votação de Destaques – Laboratório Censo</h1>
-  <p>Escolha um colaborador para cada categoria. Cada pessoa vota uma vez.</p>
+  <p>Escolha um colaborador para cada categoria. O voto é anônimo.</p>
 </header>
 
 <main>
   <form id="form" novalidate>
-    <div class="card">
-      <label class="rotulo" for="votante">Quem está votando?</label>
-      <select id="votante"></select>
-    </div>
     <div id="perguntas"></div>
     <div class="msg erro-geral" id="msgErro">Responda todas as categorias antes de enviar.</div>
     <div class="msg ok" id="msgOk">Voto enviado. Obrigado pela participação!</div>
@@ -83,19 +79,6 @@ const PERGUNTAS = [
   { id: "q9",  titulo: "Desenrolada do Laboratório",         desc: "Resolve tudo antes mesmo de pedirem!" },
   { id: "q10", titulo: "Multitarefas",                       desc: "Faz cinco coisas ao mesmo tempo e ainda dá conta de" }
 ];
-
-// Lista de quem vota (mesmos nomes)
-const votante = document.getElementById("votante");
-const vazioVotante = document.createElement("option");
-vazioVotante.value = "";
-vazioVotante.textContent = "Selecione seu nome";
-votante.appendChild(vazioVotante);
-COLABORADORES.forEach(nome => {
-  const o = document.createElement("option");
-  o.value = nome;
-  o.textContent = nome;
-  votante.appendChild(o);
-});
 
 const divPerguntas = document.getElementById("perguntas");
 PERGUNTAS.forEach((p, i) => {
@@ -140,12 +123,6 @@ form.addEventListener("submit", async (e) => {
   esconder(msgErro);
 
   let faltando = false;
-  if (!votante.value) {
-    votante.classList.add("erro");
-    faltando = true;
-  } else {
-    votante.classList.remove("erro");
-  }
   const escolhas = {};
   PERGUNTAS.forEach(p => {
     const sel = document.getElementById(p.id);
@@ -154,7 +131,7 @@ form.addEventListener("submit", async (e) => {
     if (!sel.value) faltando = true;
   });
   if (faltando) {
-    mostrar(msgErro, "Escolha seu nome e responda todas as categorias antes de enviar.");
+    mostrar(msgErro, "Responda todas as categorias antes de enviar.");
     return;
   }
   if (URL_DO_SCRIPT.startsWith("COLE_AQUI")) {
@@ -169,7 +146,7 @@ form.addEventListener("submit", async (e) => {
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ votante: votante.value, escolhas: escolhas })
+      body: JSON.stringify({ escolhas: escolhas })
     });
     form.reset();
     mostrar(msgOk);
