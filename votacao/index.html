@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votação de Destaques – Laboratório Censo</title>
+<style>
+:root{--vinho:#8c1c13;--vinho-escuro:#6b150e;--ardosia:#525e65;--fundo:#f5f3f2;--borda:#dcd6d4;--texto:#262626;--cinza:#5c5c5c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);line-height:1.45}
+header{background:#fff;border-bottom:4px solid var(--vinho);padding:20px 16px 18px;text-align:center}
+header img{display:block;height:72px;width:auto;margin:0 auto 10px}
+header h1{margin:0 0 4px;font-size:1.4rem;color:var(--vinho)}
+header p{margin:0;color:var(--ardosia)}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--borda);border-left:4px solid var(--vinho);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:1.05rem;margin:0 0 4px;color:var(--vinho)}
+.card p.desc{margin:0 0 10px;color:var(--cinza);font-size:.93rem}
+select{width:100%;padding:10px;font-size:1rem;border:1px solid #a7a09d;border-radius:6px;background:#fff;color:var(--texto)}
+select:focus{outline:2px solid var(--ardosia);outline-offset:1px}
+select.erro{border-color:var(--vinho);box-shadow:0 0 0 2px #efc9c5}
+label.rotulo{display:block;font-weight:600;margin:0 0 6px;color:var(--vinho)}
+button{background:var(--vinho);color:#fff;border:0;border-radius:8px;padding:12px 24px;font-size:1rem;cursor:pointer}
+button:hover{background:var(--vinho-escuro)}
+button:disabled{opacity:.5;cursor:default}
+.msg{text-align:center;padding:12px 14px;border-radius:8px;display:none;margin:10px 0;font-size:.95rem}
+.ok{background:#e7f1ea;color:#2d5e3b;border:1px solid #bcd9c4}
+.erro-geral{background:#f8e4e1;color:var(--vinho-escuro);border:1px solid #efc9c5}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:18px 0}
+footer{text-align:center;color:var(--ardosia);font-size:.85rem;padding:8px 16px 24px}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Clínica Censo">
+  <h1>Votação de Destaques – Laboratório Censo</h1>
+  <p>Escolha um colaborador para cada categoria. Cada pessoa vota uma vez.</p>
+</header>
+
+<main>
+  <form id="form" novalidate>
+    <div class="card">
+      <label class="rotulo" for="votante">Quem está votando?</label>
+      <select id="votante"></select>
+    </div>
+    <div id="perguntas"></div>
+    <div class="msg erro-geral" id="msgErro">Responda todas as categorias antes de enviar.</div>
+    <div class="msg ok" id="msgOk">Voto enviado. Obrigado pela participação!</div>
+    <div class="acoes">
+      <button type="submit" id="enviar">Enviar voto</button>
+    </div>
+  </form>
+</main>
+<footer>Clínica Censo · Instituto de Clínica e Diagnóstico em Saúde</footer>
+
+<script>
+// Cole aqui a URL do Google Apps Script (termina em /exec) depois de implantá-lo.
+const URL_DO_SCRIPT = "COLE_AQUI_A_URL_DO_APPS_SCRIPT";
+
+const COLABORADORES = [
+  "NEILTON DE SOUZA DE CASTRO",
+  "MICAELA VITÓRIA DA SILVA SOUZA",
+  "ANTONIA SOLANGE DE ARAUJO SOUSA",
+  "RAQUEL MENEZES DA SILVA DOS SANTOS",
+  "ERICA CAROLINE DIAS DA SILVA",
+  "LENILDA ALMEIDA ALBERTO",
+  "JESSICA OLIVEIRA FERREIRA",
+  "BRUNO GEOVANE SOUZA LIMA",
+  "FERNANDA SOUA DA SILVA",
+  "ELEN CRISTINA OLIVEIRA DA SILVA",
+  "IGOR BRAGA NUNES"
+];
+
+const PERGUNTAS = [
+  { id: "q1",  titulo: "Rei ou Rainha do Café",              desc: "Sem café, o sistema não inicializa! ☕" },
+  { id: "q2",  titulo: "Mestre ou Mestra da Pontualidade",   desc: "Chega no horário e faz do compromisso uma marca registrada!" },
+  { id: "q3",  titulo: "Alto Astral do Laboratório",         desc: "Espalha alegria e deixa a rotina mais leve!" },
+  { id: "q4",  titulo: "Organização Nota 10",                desc: "Encontra tudo, organiza tudo e não perde nenhum detalhe!" },
+  { id: "q5",  titulo: "Mestre ou Mestra das Coletas",       desc: "Cuidado, habilidade e segurança em cada atendimento!" },
+  { id: "q6",  titulo: "Calma em Meio ao Caos",              desc: "Mantém a tranquilidade mesmo nos dias mais corridos!" },
+  { id: "q7",  titulo: "A Mais Agitada do Laboratório",      desc: "Leva energia, animação e movimento para todos os cantos!" },
+  { id: "q8",  titulo: "Espírito de Equipe",                 desc: "Está sempre junto, apoia e fortalece a equipe!" },
+  { id: "q9",  titulo: "Desenrolada do Laboratório",         desc: "Resolve tudo antes mesmo de pedirem!" },
+  { id: "q10", titulo: "Multitarefas",                       desc: "Faz cinco coisas ao mesmo tempo e ainda dá conta de" }
+];
+
+// Lista de quem vota (mesmos nomes)
+const votante = document.getElementById("votante");
+const vazioVotante = document.createElement("option");
+vazioVotante.value = "";
+vazioVotante.textContent = "Selecione seu nome";
+votante.appendChild(vazioVotante);
+COLABORADORES.forEach(nome => {
+  const o = document.createElement("option");
+  o.value = nome;
+  o.textContent = nome;
+  votante.appendChild(o);
+});
+
+const divPerguntas = document.getElementById("perguntas");
+PERGUNTAS.forEach((p, i) => {
+  const card = document.createElement("div");
+  card.className = "card";
+  const h2 = document.createElement("h2");
+  h2.textContent = (i + 1) + ". " + p.titulo;
+  const desc = document.createElement("p");
+  desc.className = "desc";
+  desc.textContent = p.desc;
+  const sel = document.createElement("select");
+  sel.id = p.id;
+  const vazio = document.createElement("option");
+  vazio.value = "";
+  vazio.textContent = "Selecione um colaborador";
+  sel.appendChild(vazio);
+  COLABORADORES.forEach(nome => {
+    const o = document.createElement("option");
+    o.value = nome;
+    o.textContent = nome;
+    sel.appendChild(o);
+  });
+  sel.addEventListener("change", () => sel.classList.remove("erro"));
+  card.append(h2, desc, sel);
+  divPerguntas.appendChild(card);
+});
+
+const form = document.getElementById("form");
+const btnEnviar = document.getElementById("enviar");
+const msgOk = document.getElementById("msgOk");
+const msgErro = document.getElementById("msgErro");
+
+function mostrar(el, texto) {
+  if (texto) el.textContent = texto;
+  el.style.display = "block";
+}
+function esconder(el) { el.style.display = "none"; }
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  esconder(msgOk);
+  esconder(msgErro);
+
+  let faltando = false;
+  if (!votante.value) {
+    votante.classList.add("erro");
+    faltando = true;
+  } else {
+    votante.classList.remove("erro");
+  }
+  const escolhas = {};
+  PERGUNTAS.forEach(p => {
+    const sel = document.getElementById(p.id);
+    escolhas[p.id] = sel.value;
+    sel.classList.toggle("erro", !sel.value);
+    if (!sel.value) faltando = true;
+  });
+  if (faltando) {
+    mostrar(msgErro, "Escolha seu nome e responda todas as categorias antes de enviar.");
+    return;
+  }
+  if (URL_DO_SCRIPT.startsWith("COLE_AQUI")) {
+    mostrar(msgErro, "A página ainda não está ligada ao armazenamento. Avise o responsável pela votação.");
+    return;
+  }
+
+  btnEnviar.disabled = true;
+  try {
+    // no-cors: o navegador envia sem ler a resposta. Duplicidades são barradas na planilha.
+    await fetch(URL_DO_SCRIPT, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ votante: votante.value, escolhas: escolhas })
+    });
+    form.reset();
+    mostrar(msgOk);
+    msgOk.scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (err) {
+    mostrar(msgErro, "Não foi possível enviar o voto. Verifique sua conexão e tente novamente.");
+  } finally {
+    btnEnviar.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
